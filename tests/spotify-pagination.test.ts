@@ -37,4 +37,45 @@ describe("collectSpotifyPages", () => {
     );
     expect(fetchPage).toHaveBeenCalledTimes(1);
   });
+
+  it("uses a fallback cursor to fetch older pages when Spotify omits next", async () => {
+    const fetchPage = vi.fn(async (url: string) => {
+      const before = new URL(url).searchParams.get("before");
+      return before
+        ? { items: [50], next: null }
+        : { items: Array.from({ length: 50 }, (_, index) => index), next: null };
+    });
+
+    await expect(
+      collectSpotifyPages(
+        "https://api.spotify.com/v1/me/player/recently-played?after=100",
+        fetchPage,
+        (page, currentUrl) => {
+          if (page.items.length < 50) return null;
+          const nextUrl = new URL(currentUrl);
+          nextUrl.searchParams.delete("after");
+          nextUrl.searchParams.set("before", String(page.items.at(-1)));
+          return nextUrl.toString();
+        },
+      ),
+    ).resolves.toHaveLength(51);
+    expect(fetchPage).toHaveBeenCalledTimes(2);
+    expect(fetchPage.mock.calls[1]?.[0]).toContain("before=49");
+  });
+
+  it("allows a cursor policy to stop before Spotify's next page", async () => {
+    const fetchPage = vi.fn().mockResolvedValue({
+      items: ["outside-period"],
+      next: "https://api.spotify.com/v1/me/player/recently-played?before=50",
+    });
+
+    await expect(
+      collectSpotifyPages(
+        "https://api.spotify.com/v1/me/player/recently-played?before=100",
+        fetchPage,
+        () => null,
+      ),
+    ).resolves.toEqual(["outside-period"]);
+    expect(fetchPage).toHaveBeenCalledTimes(1);
+  });
 });

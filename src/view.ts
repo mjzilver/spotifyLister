@@ -1,7 +1,8 @@
 import { getVisibleAlbums } from "./ranking";
-import type { AlbumRanking } from "./types";
+import type { AlbumRanking, PlayedTrack } from "./types";
 
 export type Period = "month" | "week";
+export type DashboardTab = "rankings" | "tracks" | "top-albums";
 
 export interface ViewState {
   clientConfigured: boolean;
@@ -9,8 +10,11 @@ export interface ViewState {
   busy: boolean;
   errorMessage: string;
   period: Period;
+  activeTab: DashboardTab;
   columns: 3 | 5;
   rankings: Record<Period, AlbumRanking[] | null>;
+  tracks: Record<Period, PlayedTrack[] | null>;
+  topAlbums: Record<Period, AlbumRanking[] | null>;
   removedAlbumIds: string[];
 }
 
@@ -56,15 +60,70 @@ function renderAlbumList(albums: AlbumRanking[]): string {
   </ol>`;
 }
 
+function renderTrackList(tracks: PlayedTrack[]): string {
+  return `<ol class="track-list">
+    ${tracks
+      .map(
+        (track, index) => `<li>
+          <span class="list-rank">${String(index + 1).padStart(2, "0")}.</span>
+          <span class="track-copy">
+            <span class="track-name">${escapeHtml(track.name)}</span>
+            <span class="artist-name">${escapeHtml(track.artists.map(({ name }) => name).join(", "))}</span>
+          </span>
+          <span class="track-album">${escapeHtml(track.album.name)}</span>
+          <span class="play-count">${track.count === null ? "—" : `${track.count} ${track.count === 1 ? "PLAY" : "PLAYS"}`}</span>
+        </li>`,
+      )
+      .join("")}
+  </ol>`;
+}
+
+function renderTopAlbums(albums: AlbumRanking[], period: Period): string {
+  return `<ol class="top-album-list">
+    ${albums
+      .map(
+        (album, index) => `<li>
+          <span class="list-rank">${String(index + 1).padStart(2, "0")}.</span>
+          <span class="track-copy">
+            <span class="track-name">${escapeHtml(album.name)}</span>
+            <span class="artist-name">${escapeHtml(album.artists.join(", "))}</span>
+          </span>
+          <span class="play-count">${period === "month"
+            ? `${album.count} ${album.count === 1 ? "TRACK" : "TRACKS"}`
+            : `${album.count} ${album.count === 1 ? "PLAY" : "PLAYS"}`}</span>
+        </li>`,
+      )
+      .join("")}
+  </ol>`;
+}
+
 function renderBoard(state: ViewState): string {
   const albums = state.rankings[state.period];
+  const tracks = state.tracks[state.period];
+  const topAlbums = state.topAlbums[state.period];
   const visibleAlbums = albums
     ? getVisibleAlbums(albums, state.removedAlbumIds, state.columns)
     : [];
   const heading = state.period === "month" ? "Last 4 weeks" : "Last 7 days";
 
   let contents: string;
-  if (state.busy && !albums) {
+  if (state.activeTab === "top-albums" && state.busy && !topAlbums) {
+    contents = `<div class="empty-state"><span class="spinner" aria-hidden="true"></span><p>Loading albums</p></div>`;
+  } else if (state.activeTab === "top-albums" && state.errorMessage && !topAlbums) {
+    contents = `<div class="empty-state"><p>${escapeHtml(state.errorMessage)}</p><button class="button button-outline" data-action="refresh">Try again</button></div>`;
+  } else if (state.activeTab === "top-albums" && topAlbums?.length) {
+    contents = renderTopAlbums(topAlbums, state.period);
+  } else if (state.activeTab === "top-albums" && topAlbums) {
+    contents = `<div class="empty-state"><p>No albums found for this period.</p></div>`;
+  } else if (state.activeTab === "tracks" && state.busy && !tracks) {
+    contents = `<div class="empty-state"><span class="spinner" aria-hidden="true"></span><p>Loading tracks</p></div>`;
+  } else if (state.activeTab === "tracks" && state.errorMessage && !tracks) {
+    contents = `<div class="empty-state"><p>${escapeHtml(state.errorMessage)}</p><button class="button button-outline" data-action="refresh">Try again</button></div>`;
+  } else if (state.activeTab === "tracks" && tracks?.length) {
+    contents = renderTrackList(tracks);
+  } else if (state.activeTab === "tracks" && tracks) {
+    contents = `<div class="empty-state"><p>No tracks found for this period.</p></div>`;
+  } else if (state.busy && !albums) {
     contents = `<div class="empty-state"><span class="spinner" aria-hidden="true"></span><p>Loading albums</p></div>`;
   } else if (state.errorMessage && !albums) {
     contents = `<div class="empty-state"><p>${escapeHtml(state.errorMessage)}</p><button class="button button-outline" data-action="refresh">Try again</button></div>`;
@@ -81,16 +140,38 @@ function renderBoard(state: ViewState): string {
     contents = `<div class="empty-state"><p>No albums found for this period.</p></div>`;
   }
 
+  const playTotal = tracks?.reduce((total, track) => total + (track.count ?? 0), 0) ?? 0;
+  const count =
+    state.activeTab === "tracks" && tracks
+      ? `<span class="result-count">${state.period === "month" ? `${playTotal} RECENT PLAYS` : `${playTotal} PLAYS`} / ${tracks.length} TRACKS</span>`
+      : state.activeTab === "top-albums" && topAlbums
+        ? `<span class="result-count">${topAlbums.length} ALBUMS / ${state.period === "month"
+          ? `${topAlbums.reduce((total, album) => total + album.count, 0)} TOP TRACKS`
+          : `${playTotal} PLAYS`}</span>`
+        : albums
+          ? `<span class="result-count">${visibleAlbums.length} / ${state.columns * state.columns} SHOWN</span>`
+          : "";
+
   return `<section class="listening-panel" aria-labelledby="period-heading">
     <div class="section-heading">
       <div>
         <p class="eyebrow">${state.period === "month" ? "04 WEEKS" : "07 DAYS"} / LISTENING CHART - MADE AT <a href="https://github.com/mjzilver/spotifyLister" target="_blank" rel="noopener noreferrer">https://github.com/mjzilver/spotifyLister</a></p>
         <h2 id="period-heading">${heading}</h2>
       </div>
-      ${albums ? `<span class="result-count">${visibleAlbums.length} / ${state.columns * state.columns} SHOWN</span>` : ""}
+      ${count}
     </div>
-    ${state.errorMessage && albums ? `<p class="error-message" role="alert">${escapeHtml(state.errorMessage)}</p>` : ""}
+    ${state.period === "month" && state.activeTab !== "rankings"
+      ? `<p class="data-note">Spotify does not provide play totals for four-week top tracks. Track play counts shown are only from recently played history; — means unavailable. Top album totals count tracks in Spotify’s four-week top-tracks list.</p>`
+      : ""}
+    ${state.errorMessage && (state.activeTab === "tracks" ? tracks : state.activeTab === "top-albums" ? topAlbums : albums) ? `<p class="error-message" role="alert">${escapeHtml(state.errorMessage)}</p>` : ""}
+    <div class="view-tabs" role="tablist" aria-label="Listening views">
+      <button class="view-tab ${state.activeTab === "rankings" ? "active" : ""}" id="rankings-tab" role="tab" aria-selected="${state.activeTab === "rankings"}" aria-controls="listening-content" data-tab="rankings">RANKINGS</button>
+      <button class="view-tab ${state.activeTab === "tracks" ? "active" : ""}" id="tracks-tab" role="tab" aria-selected="${state.activeTab === "tracks"}" aria-controls="listening-content" data-tab="tracks">ALL TRACKS${tracks ? ` <span>${tracks.length}</span>` : ""}</button>
+      <button class="view-tab ${state.activeTab === "top-albums" ? "active" : ""}" id="top-albums-tab" role="tab" aria-selected="${state.activeTab === "top-albums"}" aria-controls="listening-content" data-tab="top-albums">TOP ALBUMS${topAlbums ? ` <span>${topAlbums.length}</span>` : ""}</button>
+    </div>
+    <div id="listening-content" role="tabpanel" aria-labelledby="${state.activeTab === "rankings" ? "rankings-tab" : state.activeTab === "tracks" ? "tracks-tab" : "top-albums-tab"}">
     ${contents}
+    </div>
   </section>`;
 }
 
@@ -106,7 +187,7 @@ function renderControls(state: ViewState): string {
         <button class="control-button ${state.columns === 3 ? "active" : ""}" data-columns="3" aria-pressed="${state.columns === 3}" aria-label="Show a 3 by 3 grid">3 × 3</button>
         <button class="control-button ${state.columns === 5 ? "active" : ""}" data-columns="5" aria-pressed="${state.columns === 5}" aria-label="Show a 5 by 5 grid">5 × 5</button>
       </div>
-      <button class="refresh-button" data-action="refresh" aria-label="Refresh albums" title="Refresh albums" ${disabled}>↻</button>
+      <button class="refresh-button" data-action="refresh" aria-label="Refresh listening data" title="Refresh listening data" ${disabled}>↻</button>
       <button class="text-button" data-action="disconnect">Disconnect</button>
     </div>
   </div>`;

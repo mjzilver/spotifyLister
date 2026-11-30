@@ -1,10 +1,7 @@
-import { albumKey } from "./ranking";
 import { collectSpotifyPages, type SpotifyPage } from "./spotify-pagination";
 import type {
-  AlbumRanking,
-  SpotifyAlbum,
   SpotifyRecentPlay,
-  SpotifyTopTrack,
+  SpotifyTrack,
 } from "./types";
 
 const API_BASE = "https://api.spotify.com/v1";
@@ -199,47 +196,40 @@ function apiUrl(path: string): string {
   return `${API_BASE}${path}`;
 }
 
-export async function getFourWeekTracks(clientId: string): Promise<SpotifyTopTrack[]> {
-  return collectSpotifyPages<SpotifyTopTrack>(
+export async function getFourWeekTracks(clientId: string): Promise<SpotifyTrack[]> {
+  return collectSpotifyPages<SpotifyTrack>(
     apiUrl("/me/top/tracks?time_range=short_term&limit=50"),
-    (url) => spotifyGet<SpotifyPage<SpotifyTopTrack>>(url, clientId),
+    (url) => spotifyGet<SpotifyPage<SpotifyTrack>>(url, clientId),
   );
 }
 
-export async function getSevenDayAlbums(clientId: string): Promise<AlbumRanking[]> {
-  const since = Date.now() - 7 * 24 * 60 * 60 * 1000;
-  const plays = new Map<
-    string,
-    { album: SpotifyAlbum; count: number; mostRecentPlay: number }
-  >();
-
+export async function getRecentPlays(clientId: string, days: number): Promise<SpotifyRecentPlay[]> {
+  const since = Date.now() - days * 24 * 60 * 60 * 1000;
   const recentPlays = await collectSpotifyPages<SpotifyRecentPlay>(
-    apiUrl(`/me/player/recently-played?limit=50&after=${since}`),
+    apiUrl(`/me/player/recently-played?limit=50&before=${Date.now()}`),
     (url) => spotifyGet<SpotifyPage<SpotifyRecentPlay>>(url, clientId),
+    (page, currentUrl, spotifyNextUrl) => {
+      if (page.items.length === 0) return null;
+      const oldestPlay = page.items.reduce((oldest, play) =>
+        Date.parse(play.played_at) < Date.parse(oldest.played_at) ? play : oldest,
+      );
+      const oldestPlayTime = Date.parse(oldestPlay.played_at);
+      if (oldestPlayTime <= since) return null;
+      if (spotifyNextUrl) return spotifyNextUrl;
+      if (page.items.length < 50) return null;
+
+      const nextUrl = new URL(currentUrl);
+      nextUrl.searchParams.set("before", String(oldestPlayTime - 1));
+      return nextUrl.toString();
+    },
   );
-  for (const { track, played_at: playedAt } of recentPlays) {
-    const playedAtMs = Date.parse(playedAt);
-    if (playedAtMs < since) continue;
-    const id = albumKey(track.album);
-    const existing = plays.get(id);
-    if (existing) {
-      existing.count += 1;
-      existing.mostRecentPlay = Math.max(existing.mostRecentPlay, playedAtMs);
-    } else {
-      plays.set(id, { album: track.album, count: 1, mostRecentPlay: playedAtMs });
+  const uniquePlays = new Map<string, SpotifyRecentPlay>();
+  for (const play of recentPlays) {
+    if (Date.parse(play.played_at) >= since) {
+      uniquePlays.set(`${play.played_at}:${play.track.id}`, play);
     }
   }
-
-  return [...plays.values()]
-    .map(({ album, count, mostRecentPlay }) => ({
-      id: albumKey(album),
-      name: album.name,
-      artists: album.artists.map((artist) => artist.name),
-      imageUrl: album.images[0]?.url ?? null,
-      count,
-      tieBreaker: -mostRecentPlay,
-    }))
-    .sort((left, right) => right.count - left.count || left.tieBreaker - right.tieBreaker);
+  return [...uniquePlays.values()];
 }
 
 export function signOutSpotify(): void {

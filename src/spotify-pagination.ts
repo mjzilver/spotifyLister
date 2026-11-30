@@ -6,6 +6,11 @@ export interface SpotifyPage<T> {
 export async function collectSpotifyPages<T>(
   firstUrl: string,
   fetchPage: (url: string) => Promise<SpotifyPage<T>>,
+  getNextUrl?: (
+    page: SpotifyPage<T>,
+    currentUrl: string,
+    spotifyNextUrl: string | null,
+  ) => string | null,
 ): Promise<T[]> {
   const items: T[] = [];
   const visited = new Set<string>();
@@ -25,7 +30,10 @@ export async function collectSpotifyPages<T>(
 
     const page = await fetchPage(pageUrl);
     items.push(...page.items);
-    nextUrl = page.next ? new URL(page.next, pageUrl).toString() : null;
+    const spotifyNextUrl = page.next ? new URL(page.next, pageUrl).toString() : null;
+    nextUrl = getNextUrl
+      ? getNextUrl(page, pageUrl, spotifyNextUrl)
+      : spotifyNextUrl;
   }
 
   return items;

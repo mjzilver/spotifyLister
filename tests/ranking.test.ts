@@ -1,9 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { getVisibleAlbums, rankAlbumsFromTopTracks } from "../src/ranking";
-import type { SpotifyTopTrack } from "../src/types";
+import {
+  getVisibleAlbums,
+  rankAlbumsByPlays,
+  rankAlbumsFromTopTracks,
+  rankTracksByPlays,
+} from "../src/ranking";
+import type { SpotifyTrack } from "../src/types";
 
-function track(albumId: string, albumName = albumId): SpotifyTopTrack {
+function track(albumId: string, albumName = albumId): SpotifyTrack {
   return {
+    id: `${albumId}-track`,
+    name: `${albumName} track`,
+    artists: [{ name: "Artist" }],
     album: {
       id: albumId,
       name: albumName,
@@ -29,6 +37,50 @@ describe("rankAlbumsFromTopTracks", () => {
       ["Album B", 2],
       ["Album C", 1],
     ]);
+  });
+
+  describe("rankTracksByPlays", () => {
+    it("groups repeated plays by track and ranks by play count", () => {
+      const result = rankTracksByPlays([
+        track("album-a", "Album A"),
+        track("album-b", "Album B"),
+        track("album-a", "Album A"),
+        track("album-a", "Album A"),
+      ]);
+
+      expect(result.map(({ name, count }) => [name, count])).toEqual([
+        ["Album A track", 3],
+        ["Album B track", 1],
+      ]);
+    });
+
+    it("marks listed tracks outside recent play history as unknown", () => {
+      const result = rankTracksByPlays(
+        [track("album-a", "Album A"), track("album-a", "Album A")],
+        [track("album-b", "Album B"), track("album-a", "Album A")],
+      );
+
+      expect(result.map(({ name, count }) => [name, count])).toEqual([
+        ["Album A track", 2],
+        ["Album B track", null],
+      ]);
+    });
+  });
+
+  describe("rankAlbumsByPlays", () => {
+    it("counts every play per album and sorts by play count", () => {
+      const result = rankAlbumsByPlays([
+        track("album-a", "Album A"),
+        track("album-b", "Album B"),
+        track("album-a", "Album A"),
+        track("album-a", "Album A"),
+      ]);
+
+      expect(result.map(({ name, count }) => [name, count])).toEqual([
+        ["Album A", 3],
+        ["Album B", 1],
+      ]);
+    });
   });
 
   describe("getVisibleAlbums", () => {

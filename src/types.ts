@@ -15,15 +15,21 @@ export interface SpotifyAlbum {
   images: SpotifyImage[];
 }
 
-export interface SpotifyTopTrack {
+export interface SpotifyTrack {
+  id: string;
+  name: string;
+  artists: SpotifyArtist[];
   album: SpotifyAlbum;
 }
 
 export interface SpotifyRecentPlay {
   played_at: string;
-  track: {
-    album: SpotifyAlbum;
-  };
+  track: SpotifyTrack;
+}
+
+export interface PlayedTrack extends SpotifyTrack {
+  count: number | null;
+  tieBreaker: number;
 }
 
 export interface AlbumRanking {

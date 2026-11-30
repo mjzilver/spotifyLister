@@ -1,16 +1,17 @@
-import { rankAlbumsFromTopTracks } from "./ranking";
-import { clearAlbumCache, readAlbumCache, writeAlbumCache } from "./album-cache";
+import { rankAlbumsByPlays, rankAlbumsFromTopTracks, rankTracksByPlays } from "./ranking";
+import { clearListeningCache, readListeningCache, writeListeningCache } from "./listening-cache";
 import { SPOTIFY_CLIENT_ID } from "./config";
 import {
   beginSpotifyLogin,
   finishSpotifyLogin,
   getFourWeekTracks,
+  getRecentPlays,
   getSpotifyCacheUserKey,
-  getSevenDayAlbums,
   hasSpotifySession,
   signOutSpotify,
 } from "./spotify";
 import { renderApp, type ViewState } from "./view";
+import type { AlbumRanking, PlayedTrack } from "./types";
 
 const clientId = SPOTIFY_CLIENT_ID.trim();
 const redirectUri = new URL(import.meta.env.BASE_URL, window.location.origin).toString();
@@ -20,8 +21,11 @@ const state: ViewState = {
   busy: false,
   errorMessage: "",
   period: "month",
+  activeTab: "rankings",
   columns: 3,
   rankings: { month: null, week: null },
+  tracks: { month: null, week: null },
+  topAlbums: { month: null, week: null },
   removedAlbumIds: [],
 };
 
@@ -30,33 +34,75 @@ function render(): void {
 }
 
 async function loadPeriod(force = false): Promise<void> {
-  if (!clientId || !state.connected || state.busy || (!force && state.rankings[state.period])) return;
+  if (
+    !clientId ||
+    !state.connected ||
+    state.busy ||
+    (!force &&
+      state.rankings[state.period] &&
+      state.tracks[state.period] &&
+      state.topAlbums[state.period])
+  ) {
+    return;
+  }
 
   state.busy = true;
   state.errorMessage = "";
   if (force) {
     state.rankings = { month: null, week: null };
+    state.tracks = { month: null, week: null };
+    state.topAlbums = { month: null, week: null };
     state.removedAlbumIds = [];
   }
   render();
   try {
     const userKey = await getSpotifyCacheUserKey();
+    let cacheWarning = "";
     if (force) {
-      clearAlbumCache(userKey);
-    } else {
-      const cached = readAlbumCache(userKey, state.period);
-      if (cached) {
-        state.rankings[state.period] = cached;
-        return;
+      try {
+        await clearListeningCache(userKey);
+      } catch (error) {
+        cacheWarning =
+          `Could not clear the listening cache: ${
+            error instanceof Error ? error.message : "Unknown cache error."
+          }`;
       }
     }
 
-    const albums =
-      state.period === "month"
-        ? rankAlbumsFromTopTracks(await getFourWeekTracks(clientId))
-        : await getSevenDayAlbums(clientId);
-    state.rankings[state.period] = albums;
-    writeAlbumCache(userKey, state.period, albums);
+    let data = force ? null : await readListeningCache(userKey, state.period);
+    if (!data) {
+      if (state.period === "month") {
+        const [topTracks, recentPlays] = await Promise.all([
+          getFourWeekTracks(clientId),
+          getRecentPlays(clientId, 28),
+        ]);
+        data = { topTracks, recentPlays };
+      } else {
+        data = { topTracks: null, recentPlays: await getRecentPlays(clientId, 7) };
+      }
+    }
+
+    const recentTracks = data.recentPlays.map(({ track }) => track);
+    const rankings: AlbumRanking[] = data.topTracks
+      ? rankAlbumsFromTopTracks(data.topTracks)
+      : rankAlbumsFromTopTracks(recentTracks);
+    const listedTracks = data.topTracks
+      ? [...data.topTracks, ...recentTracks]
+      : recentTracks;
+    const playedTracks: PlayedTrack[] = rankTracksByPlays(recentTracks, listedTracks);
+    state.tracks[state.period] = playedTracks;
+    state.topAlbums[state.period] = data.topTracks
+      ? rankAlbumsFromTopTracks(data.topTracks)
+      : rankAlbumsByPlays(recentTracks);
+    state.rankings[state.period] = rankings;
+    try {
+      await writeListeningCache(userKey, state.period, data);
+    } catch (error) {
+      cacheWarning = `Listening data loaded, but could not be cached: ${
+        error instanceof Error ? error.message : "Unknown cache error."
+      }`;
+    }
+    state.errorMessage = cacheWarning;
   } catch (error) {
     state.errorMessage = error instanceof Error ? error.message : "Could not load albums.";
     try {
@@ -97,11 +143,20 @@ function handleClick(event: MouseEvent): void {
     signOutSpotify();
     state.connected = false;
     state.rankings = { month: null, week: null };
+    state.tracks = { month: null, week: null };
+    state.topAlbums = { month: null, week: null };
     state.removedAlbumIds = [];
     state.errorMessage = "";
     render();
   } else if (action === "refresh") {
     void loadPeriod(true);
+  } else if (
+    button.dataset.tab === "rankings" ||
+    button.dataset.tab === "tracks" ||
+    button.dataset.tab === "top-albums"
+  ) {
+    state.activeTab = button.dataset.tab;
+    render();
   } else if (action === "remove-album") {
     const albumId = button.dataset.albumId;
     if (albumId && !state.removedAlbumIds.includes(albumId)) {
@@ -113,7 +168,13 @@ function handleClick(event: MouseEvent): void {
     state.removedAlbumIds = [];
     state.errorMessage = "";
     render();
-    if (!state.rankings[state.period]) void loadPeriod();
+    if (
+      !state.rankings[state.period] ||
+      !state.tracks[state.period] ||
+      !state.topAlbums[state.period]
+    ) {
+      void loadPeriod();
+    }
   } else if (columns === "3" || columns === "5") {
     state.columns = columns === "3" ? 3 : 5;
     render();
