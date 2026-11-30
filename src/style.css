@@ -71,8 +71,7 @@ a:focus-visible {
 .result-count,
 footer,
 .cover-rank,
-.list-rank,
-.album-count {
+.list-rank {
   font-family: "DM Mono", "Courier New", monospace;
 }
 
@@ -83,7 +82,7 @@ footer,
 }
 
 main {
-  padding: clamp(44px, 8vw, 88px) 0;
+  padding: clamp(24px, 4vw, 40px) 0 88px;
 }
 
 .intro {
@@ -288,17 +287,10 @@ button:disabled {
   font-size: 9px;
 }
 
-.period-caption {
-  margin: 10px 0 22px;
-  color: #8f8b86;
-  font-size: 12px;
-  line-height: 1.5;
-}
-
 .board {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(250px, 0.8fr);
-  align-items: start;
+  align-items: stretch;
   gap: clamp(18px, 4vw, 36px);
 }
 
@@ -356,15 +348,18 @@ button:disabled {
 .album-list {
   margin: 0;
   padding: 0;
+  display: flex;
+  flex-direction: column;
   list-style: none;
 }
 
 .album-list li {
-  min-height: 49px;
+  min-height: 0;
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) auto;
+  grid-template-columns: 23px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
+  flex: 1 1 0;
+  gap: 6px;
   border-bottom: 1px solid var(--line);
 }
 
@@ -372,21 +367,23 @@ button:disabled {
   border-top: 1px solid var(--line);
 }
 
-.list-rank,
-.album-count {
+.list-rank {
   color: var(--red);
-  font-size: 9px;
+  font-size: 8px;
 }
 
 .list-copy {
   min-width: 0;
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  align-items: baseline;
+  gap: 5px;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .album-name,
 .artist-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -394,19 +391,20 @@ button:disabled {
 
 .album-name {
   color: var(--white);
-  font-size: 12px;
+  flex: 0 1 auto;
+  font-size: 10px;
   font-weight: 700;
 }
 
 .artist-name {
   color: #87837e;
-  font-size: 10px;
+  flex: 0 1 auto;
+  font-size: 9px;
 }
 
-.album-count {
-  color: #87837e;
-  white-space: nowrap;
-  font-size: 8px;
+.artist-name::before {
+  content: "—";
+  margin-right: 5px;
 }
 
 .empty-state {
@@ -459,15 +457,17 @@ footer {
   }
 
   main {
-    padding: 52px 0;
+    padding: 24px 0 52px;
   }
 
   .board {
     grid-template-columns: 1fr;
+    align-items: start;
   }
 
   .album-list li {
-    min-height: 46px;
+    min-height: 38px;
+    flex: 0 0 auto;
   }
 }
 

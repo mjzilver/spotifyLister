@@ -36,19 +36,16 @@ function renderCover(album: AlbumRanking, rank: number): string {
   </div>`;
 }
 
-function renderAlbumList(albums: AlbumRanking[], period: Period): string {
-  const metric = period === "month" ? "tracks" : "plays";
-
+function renderAlbumList(albums: AlbumRanking[]): string {
   return `<ol class="album-list">
     ${albums
       .map(
         (album, index) => `<li>
-          <span class="list-rank">${String(index + 1).padStart(2, "0")}</span>
+          <span class="list-rank">${String(index + 1).padStart(2, "0")}.</span>
           <span class="list-copy">
             <span class="album-name">${escapeHtml(album.name)}</span>
             <span class="artist-name">${escapeHtml(album.artists.join(", "))}</span>
           </span>
-          <span class="album-count">${album.count} ${metric}</span>
         </li>`,
       )
       .join("")}
@@ -59,22 +56,18 @@ function renderBoard(state: ViewState): string {
   const albums = state.rankings[state.period];
   const visibleAlbums = albums?.slice(0, state.columns * state.columns) ?? [];
   const heading = state.period === "month" ? "Last 4 weeks" : "Last 7 days";
-  const caption =
-    state.period === "month"
-      ? "Top tracks grouped by album. Counts show tracks per album."
-      : "Albums ranked by plays in Spotify's available listening history.";
 
   let contents: string;
   if (state.busy && !albums) {
     contents = `<div class="empty-state"><span class="spinner" aria-hidden="true"></span><p>Loading albums</p></div>`;
-  } else if (state.errorMessage) {
+  } else if (state.errorMessage && !albums) {
     contents = `<div class="empty-state"><p>${escapeHtml(state.errorMessage)}</p><button class="button button-outline" data-action="refresh">Try again</button></div>`;
   } else if (visibleAlbums.length) {
     contents = `<div class="board">
       <div class="cover-grid columns-${state.columns}" aria-label="${state.columns} by ${state.columns} album cover grid">
         ${visibleAlbums.map((album, index) => renderCover(album, index + 1)).join("")}
       </div>
-      ${renderAlbumList(visibleAlbums, state.period)}
+      ${renderAlbumList(visibleAlbums)}
     </div>`;
   } else {
     contents = `<div class="empty-state"><p>No albums found for this period.</p></div>`;
@@ -86,9 +79,9 @@ function renderBoard(state: ViewState): string {
         <p class="eyebrow">${state.period === "month" ? "04 WEEKS" : "07 DAYS"} / LISTENING REPORT</p>
         <h2 id="period-heading">${heading}</h2>
       </div>
-      ${albums ? `<span class="result-count">${albums.length} ALBUMS</span>` : ""}
+      ${albums ? `<span class="result-count">${visibleAlbums.length} / ${state.columns * state.columns} SHOWN</span>` : ""}
     </div>
-    <p class="period-caption">${caption}</p>
+    ${state.errorMessage && albums ? `<p class="error-message" role="alert">${escapeHtml(state.errorMessage)}</p>` : ""}
     ${contents}
   </section>`;
 }
@@ -131,16 +124,13 @@ export function renderApp(state: ViewState): void {
 
   app.innerHTML = `<div class="site-shell">
     <header class="site-header">
-      <a class="wordmark" href="${escapeHtml(import.meta.env.BASE_URL)}" aria-label="Side B home">SIDE B<span class="wordmark-slash">/</span></a>
+      <a class="wordmark" href="${escapeHtml(import.meta.env.BASE_URL)}" aria-label="Spotify Topify home">SPOTIFY TOPIFY</a>
       <span class="header-note">SPOTIFY / ALBUM CHARTS</span>
     </header>
     <main>
-      <section class="intro">
-        <p class="eyebrow">YOUR RECENT LISTENING <span aria-hidden="true">///</span></p>
-      </section>
       ${content}
     </main>
-    <footer><span>SIDE B / SPOTIFY ALBUM CHARTS</span><span>YOUR DATA STAYS IN THIS BROWSER</span></footer>
+    <footer><span>SPOTIFY TOPIFY / ALBUM CHARTS</span><span>YOUR DATA STAYS IN THIS BROWSER</span></footer>
   </div>`;
 
   app.querySelectorAll<HTMLImageElement>(".cover img").forEach((image) => {

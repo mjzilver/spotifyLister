@@ -1,9 +1,11 @@
 import { rankAlbumsFromTopTracks } from "./ranking";
+import { clearAlbumCache, readAlbumCache, writeAlbumCache } from "./album-cache";
 import { SPOTIFY_CLIENT_ID } from "./config";
 import {
   beginSpotifyLogin,
   finishSpotifyLogin,
   getFourWeekTracks,
+  getSpotifyCacheUserKey,
   getSevenDayAlbums,
   hasSpotifySession,
   signOutSpotify,
@@ -31,12 +33,26 @@ async function loadPeriod(force = false): Promise<void> {
 
   state.busy = true;
   state.errorMessage = "";
+  if (force) state.rankings = { month: null, week: null };
   render();
   try {
-    state.rankings[state.period] =
+    const userKey = await getSpotifyCacheUserKey();
+    if (force) {
+      clearAlbumCache(userKey);
+    } else {
+      const cached = readAlbumCache(userKey, state.period);
+      if (cached) {
+        state.rankings[state.period] = cached;
+        return;
+      }
+    }
+
+    const albums =
       state.period === "month"
         ? rankAlbumsFromTopTracks(await getFourWeekTracks(clientId))
         : await getSevenDayAlbums(clientId);
+    state.rankings[state.period] = albums;
+    writeAlbumCache(userKey, state.period, albums);
   } catch (error) {
     state.errorMessage = error instanceof Error ? error.message : "Could not load albums.";
     try {

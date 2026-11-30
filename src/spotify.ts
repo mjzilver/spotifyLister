@@ -1,4 +1,5 @@
 import { albumKey } from "./ranking";
+import { collectSpotifyPages, type SpotifyPage } from "./spotify-pagination";
 import type { AlbumRanking, SpotifyAlbum, SpotifyRecentPlay, SpotifyTopTrack } from "./types";
 
 const API_BASE = "https://api.spotify.com/v1";
@@ -13,11 +14,6 @@ interface SpotifyToken {
   refresh_token?: string;
   expires_in: number;
   expires_at: number;
-}
-
-interface SpotifyPage<T> {
-  items: T[];
-  next: string | null;
 }
 
 interface SpotifyErrorResponse {
@@ -196,46 +192,33 @@ function apiUrl(path: string): string {
 }
 
 export async function getFourWeekTracks(clientId: string): Promise<SpotifyTopTrack[]> {
-  const page = await spotifyGet<SpotifyPage<SpotifyTopTrack>>(
+  return collectSpotifyPages<SpotifyTopTrack>(
     apiUrl("/me/top/tracks?time_range=short_term&limit=50"),
-    clientId,
+    (url) => spotifyGet<SpotifyPage<SpotifyTopTrack>>(url, clientId),
   );
-  return page.items;
 }
 
 export async function getSevenDayAlbums(clientId: string): Promise<AlbumRanking[]> {
   const since = Date.now() - 7 * 24 * 60 * 60 * 1000;
-  let nextUrl: string | null = apiUrl(`/me/player/recently-played?limit=50&after=${since}`);
   const plays = new Map<
     string,
     { album: SpotifyAlbum; count: number; mostRecentPlay: number }
   >();
 
-  while (nextUrl) {
-    const page: SpotifyPage<SpotifyRecentPlay> = await spotifyGet<SpotifyPage<SpotifyRecentPlay>>(
-      nextUrl,
-      clientId,
-    );
-    for (const { track, played_at: playedAt } of page.items) {
-      const playedAtMs = Date.parse(playedAt);
-      if (playedAtMs < since) continue;
-      const id = albumKey(track.album);
-      const existing = plays.get(id);
-      if (existing) {
-        existing.count += 1;
-        existing.mostRecentPlay = Math.max(existing.mostRecentPlay, playedAtMs);
-      } else {
-        plays.set(id, { album: track.album, count: 1, mostRecentPlay: playedAtMs });
-      }
-    }
-    if (!page.next) {
-      nextUrl = null;
+  const recentPlays = await collectSpotifyPages<SpotifyRecentPlay>(
+    apiUrl(`/me/player/recently-played?limit=50&after=${since}`),
+    (url) => spotifyGet<SpotifyPage<SpotifyRecentPlay>>(url, clientId),
+  );
+  for (const { track, played_at: playedAt } of recentPlays) {
+    const playedAtMs = Date.parse(playedAt);
+    if (playedAtMs < since) continue;
+    const id = albumKey(track.album);
+    const existing = plays.get(id);
+    if (existing) {
+      existing.count += 1;
+      existing.mostRecentPlay = Math.max(existing.mostRecentPlay, playedAtMs);
     } else {
-      const parsedNext: URL = new URL(page.next);
-      if (parsedNext.origin !== "https://api.spotify.com") {
-        throw new Error("Spotify returned an unexpected pagination URL.");
-      }
-      nextUrl = parsedNext.toString();
+      plays.set(id, { album: track.album, count: 1, mostRecentPlay: playedAtMs });
     }
   }
 
@@ -259,4 +242,12 @@ export function signOutSpotify(): void {
 
 export function hasSpotifySession(): boolean {
   return Boolean(readToken());
+}
+
+export async function getSpotifyCacheUserKey(): Promise<string> {
+  const token = readToken();
+  if (!token) throw new Error("Connect to Spotify before loading your album cache.");
+  const identity = token.refresh_token ?? token.access_token;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(identity));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
