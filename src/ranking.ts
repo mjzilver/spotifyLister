@@ -28,3 +28,12 @@ export function rankAlbumsFromTopTracks(tracks: SpotifyTopTrack[]): AlbumRanking
     }))
     .sort((left, right) => right.count - left.count || left.tieBreaker - right.tieBreaker);
 }
+
+export function getVisibleAlbums(
+  albums: AlbumRanking[],
+  removedIds: string[],
+  columns: 3 | 5,
+): AlbumRanking[] {
+  const removed = new Set(removedIds);
+  return albums.filter((album) => !removed.has(album.id)).slice(0, columns * columns);
+}

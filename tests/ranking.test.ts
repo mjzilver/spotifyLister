@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rankAlbumsFromTopTracks } from "../src/ranking";
+import { getVisibleAlbums, rankAlbumsFromTopTracks } from "../src/ranking";
 import type { SpotifyTopTrack } from "../src/types";
 
 function track(albumId: string, albumName = albumId): SpotifyTopTrack {
@@ -29,6 +29,35 @@ describe("rankAlbumsFromTopTracks", () => {
       ["Album B", 2],
       ["Album C", 1],
     ]);
+  });
+
+  describe("getVisibleAlbums", () => {
+    it("compacts the chart after a removal and fills the next available rank", () => {
+      const albums = rankAlbumsFromTopTracks(
+        Array.from({ length: 11 }, (_, index) => track(`album-${index + 1}`)),
+      );
+
+      expect(getVisibleAlbums(albums, ["album-3"], 3).map(({ id }) => id)).toEqual([
+        "album-1",
+        "album-2",
+        "album-4",
+        "album-5",
+        "album-6",
+        "album-7",
+        "album-8",
+        "album-9",
+        "album-10",
+      ]);
+    });
+
+    it("keeps removed entries hidden when the grid size changes", () => {
+      const albums = rankAlbumsFromTopTracks(
+        Array.from({ length: 26 }, (_, index) => track(`album-${index + 1}`)),
+      );
+
+      expect(getVisibleAlbums(albums, ["album-2"], 5)).toHaveLength(25);
+      expect(getVisibleAlbums(albums, ["album-2"], 5)[24]?.id).toBe("album-26");
+    });
   });
 
   it("keeps the original top-track order to break ties", () => {

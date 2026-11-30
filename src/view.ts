@@ -1,3 +1,4 @@
+import { getVisibleAlbums } from "./ranking";
 import type { AlbumRanking } from "./types";
 
 export type Period = "month" | "week";
@@ -10,6 +11,7 @@ export interface ViewState {
   period: Period;
   columns: 3 | 5;
   rankings: Record<Period, AlbumRanking[] | null>;
+  removedAlbumIds: string[];
 }
 
 function escapeHtml(value: string): string {
@@ -33,6 +35,7 @@ function renderCover(album: AlbumRanking, rank: number): string {
   return `<div class="cover" aria-label="Rank ${rank}: ${escapeHtml(album.name)}">
     ${image}
     <span class="cover-rank">${String(rank).padStart(2, "0")}</span>
+    <button class="cover-remove" data-action="remove-album" data-album-id="${escapeHtml(album.id)}" aria-label="Remove ${escapeHtml(album.name)} from chart" title="Remove from chart">×</button>
   </div>`;
 }
 
@@ -46,6 +49,7 @@ function renderAlbumList(albums: AlbumRanking[]): string {
             <span class="album-name">${escapeHtml(album.name)}</span>
             <span class="artist-name">${escapeHtml(album.artists.join(", "))}</span>
           </span>
+          <button class="list-remove" data-action="remove-album" data-album-id="${escapeHtml(album.id)}" aria-label="Remove ${escapeHtml(album.name)} from chart" title="Remove from chart">×</button>
         </li>`,
       )
       .join("")}
@@ -54,7 +58,9 @@ function renderAlbumList(albums: AlbumRanking[]): string {
 
 function renderBoard(state: ViewState): string {
   const albums = state.rankings[state.period];
-  const visibleAlbums = albums?.slice(0, state.columns * state.columns) ?? [];
+  const visibleAlbums = albums
+    ? getVisibleAlbums(albums, state.removedAlbumIds, state.columns)
+    : [];
   const heading = state.period === "month" ? "Last 4 weeks" : "Last 7 days";
 
   let contents: string;
@@ -69,6 +75,8 @@ function renderBoard(state: ViewState): string {
       </div>
       ${renderAlbumList(visibleAlbums)}
     </div>`;
+  } else if (albums?.length) {
+    contents = `<div class="empty-state"><p>All albums removed from this chart.</p><button class="button button-outline" data-action="refresh">Restore chart</button></div>`;
   } else {
     contents = `<div class="empty-state"><p>No albums found for this period.</p></div>`;
   }
@@ -76,7 +84,7 @@ function renderBoard(state: ViewState): string {
   return `<section class="listening-panel" aria-labelledby="period-heading">
     <div class="section-heading">
       <div>
-        <p class="eyebrow">${state.period === "month" ? "04 WEEKS" : "07 DAYS"} / LISTENING REPORT</p>
+        <p class="eyebrow">${state.period === "month" ? "04 WEEKS" : "07 DAYS"} / LISTENING CHART - MADE AT <a href="https://github.com/mjzilver/spotifyLister" target="_blank" rel="noopener noreferrer">https://github.com/mjzilver/spotifyLister</a></p>
         <h2 id="period-heading">${heading}</h2>
       </div>
       ${albums ? `<span class="result-count">${visibleAlbums.length} / ${state.columns * state.columns} SHOWN</span>` : ""}

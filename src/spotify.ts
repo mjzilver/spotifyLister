@@ -1,13 +1,21 @@
 import { albumKey } from "./ranking";
 import { collectSpotifyPages, type SpotifyPage } from "./spotify-pagination";
-import type { AlbumRanking, SpotifyAlbum, SpotifyRecentPlay, SpotifyTopTrack } from "./types";
+import type {
+  AlbumRanking,
+  SpotifyAlbum,
+  SpotifyRecentPlay,
+  SpotifyTopTrack,
+} from "./types";
 
 const API_BASE = "https://api.spotify.com/v1";
 const TOKEN_URL = "https://accounts.spotify.com/api/token";
 const TOKEN_KEY = "spotify-topster-token";
 const VERIFIER_KEY = "spotify-topster-verifier";
 const STATE_KEY = "spotify-topster-state";
-const SCOPES = ["user-top-read", "user-read-recently-played"];
+const SCOPES = [
+  "user-top-read",
+  "user-read-recently-played",
+];
 
 interface SpotifyToken {
   access_token: string;

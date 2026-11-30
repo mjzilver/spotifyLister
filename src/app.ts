@@ -22,6 +22,7 @@ const state: ViewState = {
   period: "month",
   columns: 3,
   rankings: { month: null, week: null },
+  removedAlbumIds: [],
 };
 
 function render(): void {
@@ -33,7 +34,10 @@ async function loadPeriod(force = false): Promise<void> {
 
   state.busy = true;
   state.errorMessage = "";
-  if (force) state.rankings = { month: null, week: null };
+  if (force) {
+    state.rankings = { month: null, week: null };
+    state.removedAlbumIds = [];
+  }
   render();
   try {
     const userKey = await getSpotifyCacheUserKey();
@@ -93,12 +97,20 @@ function handleClick(event: MouseEvent): void {
     signOutSpotify();
     state.connected = false;
     state.rankings = { month: null, week: null };
+    state.removedAlbumIds = [];
     state.errorMessage = "";
     render();
   } else if (action === "refresh") {
     void loadPeriod(true);
+  } else if (action === "remove-album") {
+    const albumId = button.dataset.albumId;
+    if (albumId && !state.removedAlbumIds.includes(albumId)) {
+      state.removedAlbumIds = [...state.removedAlbumIds, albumId];
+      render();
+    }
   } else if (period === "month" || period === "week") {
     state.period = period;
+    state.removedAlbumIds = [];
     state.errorMessage = "";
     render();
     if (!state.rankings[state.period]) void loadPeriod();

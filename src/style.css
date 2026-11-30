@@ -26,6 +26,7 @@ body {
 button,
 a {
   font: inherit;
+  color: inherit;
 }
 
 button {
@@ -345,6 +346,42 @@ button:disabled {
   font-weight: 700;
 }
 
+.cover-remove,
+.list-remove {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 0;
+  background: var(--red);
+  color: var(--white);
+  cursor: pointer;
+  font-size: 19px;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 100ms ease;
+}
+
+.cover-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 25px;
+  height: 25px;
+}
+
+.cover:hover .cover-remove,
+.cover-remove:focus-visible,
+.album-list li:hover .list-remove,
+.list-remove:focus-visible {
+  opacity: 1;
+}
+
+.list-remove {
+  width: 24px;
+  height: 24px;
+  font-size: 17px;
+}
+
 .album-list {
   margin: 0;
   padding: 0;
@@ -468,6 +505,11 @@ footer {
   .album-list li {
     min-height: 38px;
     flex: 0 0 auto;
+  }
+
+  .cover-remove,
+  .list-remove {
+    opacity: 1;
   }
 }
 
