@@ -1,5 +1,13 @@
-import { rankAlbumsByPlays, rankAlbumsFromTopTracks, rankTracksByPlays } from "./ranking";
-import { clearListeningCache, readListeningCache, writeListeningCache } from "./listening-cache";
+import {
+  rankAlbumsByPlays,
+  rankAlbumsFromTopTracks,
+  rankTracksByPlays,
+} from "./ranking";
+import {
+  clearListeningCache,
+  readListeningCache,
+  writeListeningCache,
+} from "./listening-cache";
 import { SPOTIFY_CLIENT_ID } from "./config";
 import {
   beginSpotifyLogin,
@@ -14,7 +22,10 @@ import { renderApp, type ViewState } from "./view";
 import type { AlbumRanking, PlayedTrack } from "./types";
 
 const clientId = SPOTIFY_CLIENT_ID.trim();
-const redirectUri = new URL(import.meta.env.BASE_URL, window.location.origin).toString();
+const redirectUri = new URL(
+  import.meta.env.BASE_URL,
+  window.location.origin,
+).toString();
 const state: ViewState = {
   clientConfigured: Boolean(clientId),
   connected: false,
@@ -62,10 +73,9 @@ async function loadPeriod(force = false): Promise<void> {
       try {
         await clearListeningCache(userKey);
       } catch (error) {
-        cacheWarning =
-          `Could not clear the listening cache: ${
-            error instanceof Error ? error.message : "Unknown cache error."
-          }`;
+        cacheWarning = `Could not clear the listening cache: ${
+          error instanceof Error ? error.message : "Unknown cache error."
+        }`;
       }
     }
 
@@ -78,7 +88,10 @@ async function loadPeriod(force = false): Promise<void> {
         ]);
         data = { topTracks, recentPlays };
       } else {
-        data = { topTracks: null, recentPlays: await getRecentPlays(clientId, 7) };
+        data = {
+          topTracks: null,
+          recentPlays: await getRecentPlays(clientId, 7),
+        };
       }
     }
 
@@ -89,7 +102,10 @@ async function loadPeriod(force = false): Promise<void> {
     const listedTracks = data.topTracks
       ? [...data.topTracks, ...recentTracks]
       : recentTracks;
-    const playedTracks: PlayedTrack[] = rankTracksByPlays(recentTracks, listedTracks);
+    const playedTracks: PlayedTrack[] = rankTracksByPlays(
+      recentTracks,
+      listedTracks,
+    );
     state.tracks[state.period] = playedTracks;
     state.topAlbums[state.period] = data.topTracks
       ? rankAlbumsFromTopTracks(data.topTracks)
@@ -104,12 +120,15 @@ async function loadPeriod(force = false): Promise<void> {
     }
     state.errorMessage = cacheWarning;
   } catch (error) {
-    state.errorMessage = error instanceof Error ? error.message : "Could not load albums.";
+    state.errorMessage =
+      error instanceof Error ? error.message : "Could not load albums.";
     try {
       state.connected = hasSpotifySession();
     } catch (sessionError) {
       state.errorMessage =
-        sessionError instanceof Error ? sessionError.message : "Your Spotify session is invalid.";
+        sessionError instanceof Error
+          ? sessionError.message
+          : "Your Spotify session is invalid.";
       state.connected = false;
     }
   } finally {
@@ -125,7 +144,10 @@ async function connect(): Promise<void> {
   try {
     await beginSpotifyLogin(clientId, redirectUri);
   } catch (error) {
-    state.errorMessage = error instanceof Error ? error.message : "Could not start Spotify sign-in.";
+    state.errorMessage =
+      error instanceof Error
+        ? error.message
+        : "Could not start Spotify sign-in.";
     state.busy = false;
     render();
   }
@@ -199,7 +221,8 @@ async function initialize(): Promise<void> {
     state.connected = hasSpotifySession();
     if (state.connected) await loadPeriod();
   } catch (error) {
-    state.errorMessage = error instanceof Error ? error.message : "Could not connect to Spotify.";
+    state.errorMessage =
+      error instanceof Error ? error.message : "Could not connect to Spotify.";
     render();
   }
 }

@@ -1,6 +1,6 @@
 import type { AlbumRanking } from "./types";
 
-const CACHE_PREFIX = "side-b:album-cache:v1";
+const CACHE_PREFIX = "topify:album-cache:v1";
 const CACHE_LIFETIME_MS = 24 * 60 * 60 * 1000;
 
 export type CachedPeriod = "month" | "week";
@@ -43,12 +43,16 @@ export function readAlbumCache(
     cache = JSON.parse(saved);
   } catch {
     storage.removeItem(key);
-    throw new Error("The saved album cache is invalid. Refresh to reload your albums.");
+    throw new Error(
+      "The saved album cache is invalid. Refresh to reload your albums.",
+    );
   }
 
   if (!cache || typeof cache !== "object") {
     storage.removeItem(key);
-    throw new Error("The saved album cache is invalid. Refresh to reload your albums.");
+    throw new Error(
+      "The saved album cache is invalid. Refresh to reload your albums.",
+    );
   }
 
   const record = cache as Partial<CachedAlbums>;
@@ -58,7 +62,9 @@ export function readAlbumCache(
     !record.albums.every(isAlbumRanking)
   ) {
     storage.removeItem(key);
-    throw new Error("The saved album cache is invalid. Refresh to reload your albums.");
+    throw new Error(
+      "The saved album cache is invalid. Refresh to reload your albums.",
+    );
   }
 
   if (now - record.savedAt >= CACHE_LIFETIME_MS || record.savedAt > now) {
@@ -76,10 +82,16 @@ export function writeAlbumCache(
   storage: Storage = localStorage,
   now = Date.now(),
 ): void {
-  storage.setItem(cacheKey(userKey, period), JSON.stringify({ savedAt: now, albums }));
+  storage.setItem(
+    cacheKey(userKey, period),
+    JSON.stringify({ savedAt: now, albums }),
+  );
 }
 
-export function clearAlbumCache(userKey: string, storage: Storage = localStorage): void {
+export function clearAlbumCache(
+  userKey: string,
+  storage: Storage = localStorage,
+): void {
   storage.removeItem(cacheKey(userKey, "month"));
   storage.removeItem(cacheKey(userKey, "week"));
 }

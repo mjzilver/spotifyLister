@@ -12,7 +12,10 @@ describe("collectSpotifyPages", () => {
       .mockResolvedValueOnce({ items: ["third"], next: null });
 
     await expect(
-      collectSpotifyPages("https://api.spotify.com/v1/me/top/tracks?limit=2", fetchPage),
+      collectSpotifyPages(
+        "https://api.spotify.com/v1/me/top/tracks?limit=2",
+        fetchPage,
+      ),
     ).resolves.toEqual(["first", "second", "third"]);
     expect(fetchPage).toHaveBeenCalledTimes(2);
   });
@@ -24,13 +27,18 @@ describe("collectSpotifyPages", () => {
     });
 
     await expect(
-      collectSpotifyPages("https://api.spotify.com/v1/me/top/tracks", fetchPage),
+      collectSpotifyPages(
+        "https://api.spotify.com/v1/me/top/tracks",
+        fetchPage,
+      ),
     ).rejects.toThrow("unexpected pagination URL");
   });
 
   it("stops if Spotify repeats a pagination URL", async () => {
     const repeatedUrl = "https://api.spotify.com/v1/me/top/tracks";
-    const fetchPage = vi.fn().mockResolvedValue({ items: ["first"], next: repeatedUrl });
+    const fetchPage = vi
+      .fn()
+      .mockResolvedValue({ items: ["first"], next: repeatedUrl });
 
     await expect(collectSpotifyPages(repeatedUrl, fetchPage)).rejects.toThrow(
       "repeated pagination URL",
@@ -43,7 +51,10 @@ describe("collectSpotifyPages", () => {
       const before = new URL(url).searchParams.get("before");
       return before
         ? { items: [50], next: null }
-        : { items: Array.from({ length: 50 }, (_, index) => index), next: null };
+        : {
+            items: Array.from({ length: 50 }, (_, index) => index),
+            next: null,
+          };
     });
 
     await expect(

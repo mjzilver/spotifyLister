@@ -41,34 +41,61 @@ const rawData: RawListeningData = {
 };
 
 describe("listening cache", () => {
-  beforeEach(async () => cache.deleteMany([
-    "listening-cache:v3:user-a:month",
-    "listening-cache:v3:user-a:week",
-    "listening-cache:v3:user-b:month",
-  ]));
+  beforeEach(async () =>
+    cache.deleteMany([
+      "listening-cache:v3:user-a:month",
+      "listening-cache:v3:user-a:week",
+      "listening-cache:v3:user-b:month",
+    ]),
+  );
 
   it("caches raw data separately by account and period", async () => {
     await writeListeningCache("user-a", "month", rawData, cache, 1000);
-    await writeListeningCache("user-a", "week", { ...rawData, topTracks: null }, cache, 1000);
-    await writeListeningCache("user-b", "month", { recentPlays: [], topTracks: [] }, cache, 1000);
+    await writeListeningCache(
+      "user-a",
+      "week",
+      { ...rawData, topTracks: null },
+      cache,
+      1000,
+    );
+    await writeListeningCache(
+      "user-b",
+      "month",
+      { recentPlays: [], topTracks: [] },
+      cache,
+      1000,
+    );
 
-    await expect(readListeningCache("user-a", "month", cache, 2000)).resolves.toEqual(rawData);
-    await expect(readListeningCache("user-a", "week", cache, 2000)).resolves.toEqual({
+    await expect(
+      readListeningCache("user-a", "month", cache, 2000),
+    ).resolves.toEqual(rawData);
+    await expect(
+      readListeningCache("user-a", "week", cache, 2000),
+    ).resolves.toEqual({
       ...rawData,
       topTracks: null,
     });
-    await expect(readListeningCache("user-b", "month", cache, 2000)).resolves.toEqual({
+    await expect(
+      readListeningCache("user-b", "month", cache, 2000),
+    ).resolves.toEqual({
       recentPlays: [],
       topTracks: [],
     });
-    await expect(readListeningCache("user-b", "week", cache, 2000)).resolves.toBeNull();
+    await expect(
+      readListeningCache("user-b", "week", cache, 2000),
+    ).resolves.toBeNull();
   });
 
   it("expires raw data after 24 hours", async () => {
     await writeListeningCache("user-a", "month", rawData, cache, 1000);
 
     await expect(
-      readListeningCache("user-a", "month", cache, 1000 + 24 * 60 * 60 * 1000 - 1),
+      readListeningCache(
+        "user-a",
+        "month",
+        cache,
+        1000 + 24 * 60 * 60 * 1000 - 1,
+      ),
     ).resolves.toEqual(rawData);
     await expect(
       readListeningCache("user-a", "month", cache, 1000 + 24 * 60 * 60 * 1000),
@@ -82,8 +109,14 @@ describe("listening cache", () => {
 
     await clearListeningCache("user-a", cache);
 
-    await expect(readListeningCache("user-a", "month", cache)).resolves.toBeNull();
-    await expect(readListeningCache("user-a", "week", cache)).resolves.toBeNull();
-    await expect(readListeningCache("user-b", "month", cache)).resolves.toEqual(rawData);
+    await expect(
+      readListeningCache("user-a", "month", cache),
+    ).resolves.toBeNull();
+    await expect(
+      readListeningCache("user-a", "week", cache),
+    ).resolves.toBeNull();
+    await expect(readListeningCache("user-b", "month", cache)).resolves.toEqual(
+      rawData,
+    );
   });
 });

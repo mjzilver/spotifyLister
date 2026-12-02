@@ -61,10 +61,17 @@ describe("album cache", () => {
   it("expires cached albums after 24 hours", () => {
     writeAlbumCache("user-a", "month", [album], storage, 1000);
 
-    expect(readAlbumCache("user-a", "month", storage, 1000 + 24 * 60 * 60 * 1000 - 1)).toEqual([
-      album,
-    ]);
-    expect(readAlbumCache("user-a", "month", storage, 1000 + 24 * 60 * 60 * 1000)).toBeNull();
+    expect(
+      readAlbumCache(
+        "user-a",
+        "month",
+        storage,
+        1000 + 24 * 60 * 60 * 1000 - 1,
+      ),
+    ).toEqual([album]);
+    expect(
+      readAlbumCache("user-a", "month", storage, 1000 + 24 * 60 * 60 * 1000),
+    ).toBeNull();
   });
 
   it("clears every period for the selected account", () => {

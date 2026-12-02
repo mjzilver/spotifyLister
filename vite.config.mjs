@@ -5,7 +5,9 @@ const isUserOrOrganizationSite = repository?.endsWith(".github.io");
 
 export default defineConfig({
   base:
-    process.env.GITHUB_ACTIONS === "true" && repository && !isUserOrOrganizationSite
+    process.env.GITHUB_ACTIONS === "true" &&
+    repository &&
+    !isUserOrOrganizationSite
       ? `/${repository}/`
       : "/",
 });

@@ -4,12 +4,19 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "setup": "npm ci",
     "dev": "vite",
+    "host": "npm run dev -- --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "preview-host": "npm run preview -- --host 127.0.0.1",
+    "test": "vitest run",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "check": "npm test && npm run build"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
     "typescript": "^5.9.3",
     "vite": "^6.4.1",
     "vitest": "^4.1.12"

@@ -88,9 +88,11 @@ function renderTopAlbums(albums: AlbumRanking[], period: Period): string {
             <span class="track-name">${escapeHtml(album.name)}</span>
             <span class="artist-name">${escapeHtml(album.artists.join(", "))}</span>
           </span>
-          <span class="play-count">${period === "month"
-            ? `${album.count} ${album.count === 1 ? "TRACK" : "TRACKS"}`
-            : `${album.count} ${album.count === 1 ? "PLAY" : "PLAYS"}`}</span>
+          <span class="play-count">${
+            period === "month"
+              ? `${album.count} ${album.count === 1 ? "TRACK" : "TRACKS"}`
+              : `${album.count} ${album.count === 1 ? "PLAY" : "PLAYS"}`
+          }</span>
         </li>`,
       )
       .join("")}
@@ -109,7 +111,11 @@ function renderBoard(state: ViewState): string {
   let contents: string;
   if (state.activeTab === "top-albums" && state.busy && !topAlbums) {
     contents = `<div class="empty-state"><span class="spinner" aria-hidden="true"></span><p>Loading albums</p></div>`;
-  } else if (state.activeTab === "top-albums" && state.errorMessage && !topAlbums) {
+  } else if (
+    state.activeTab === "top-albums" &&
+    state.errorMessage &&
+    !topAlbums
+  ) {
     contents = `<div class="empty-state"><p>${escapeHtml(state.errorMessage)}</p><button class="button button-outline" data-action="refresh">Try again</button></div>`;
   } else if (state.activeTab === "top-albums" && topAlbums?.length) {
     contents = renderTopAlbums(topAlbums, state.period);
@@ -140,14 +146,17 @@ function renderBoard(state: ViewState): string {
     contents = `<div class="empty-state"><p>No albums found for this period.</p></div>`;
   }
 
-  const playTotal = tracks?.reduce((total, track) => total + (track.count ?? 0), 0) ?? 0;
+  const playTotal =
+    tracks?.reduce((total, track) => total + (track.count ?? 0), 0) ?? 0;
   const count =
     state.activeTab === "tracks" && tracks
       ? `<span class="result-count">${state.period === "month" ? `${playTotal} RECENT PLAYS` : `${playTotal} PLAYS`} / ${tracks.length} TRACKS</span>`
       : state.activeTab === "top-albums" && topAlbums
-        ? `<span class="result-count">${topAlbums.length} ALBUMS / ${state.period === "month"
-          ? `${topAlbums.reduce((total, album) => total + album.count, 0)} TOP TRACKS`
-          : `${playTotal} PLAYS`}</span>`
+        ? `<span class="result-count">${topAlbums.length} ALBUMS / ${
+            state.period === "month"
+              ? `${topAlbums.reduce((total, album) => total + album.count, 0)} TOP TRACKS`
+              : `${playTotal} PLAYS`
+          }</span>`
         : albums
           ? `<span class="result-count">${visibleAlbums.length} / ${state.columns * state.columns} SHOWN</span>`
           : "";
@@ -160,9 +169,11 @@ function renderBoard(state: ViewState): string {
       </div>
       ${count}
     </div>
-    ${state.period === "month" && state.activeTab !== "rankings"
-      ? `<p class="data-note">Spotify does not provide play totals for four-week top tracks. Track play counts shown are only from recently played history; — means unavailable. Top album totals count tracks in Spotify’s four-week top-tracks list.</p>`
-      : ""}
+    ${
+      state.period === "month" && state.activeTab !== "rankings"
+        ? `<p class="data-note">Spotify does not provide play totals for four-week top tracks. Track play counts shown are only from recently played history; — means unavailable. Top album totals count tracks in Spotify’s four-week top-tracks list.</p>`
+        : ""
+    }
     ${state.errorMessage && (state.activeTab === "tracks" ? tracks : state.activeTab === "top-albums" ? topAlbums : albums) ? `<p class="error-message" role="alert">${escapeHtml(state.errorMessage)}</p>` : ""}
     <div class="view-tabs" role="tablist" aria-label="Listening views">
       <button class="view-tab ${state.activeTab === "rankings" ? "active" : ""}" id="rankings-tab" role="tab" aria-selected="${state.activeTab === "rankings"}" aria-controls="listening-content" data-tab="rankings">RANKINGS</button>

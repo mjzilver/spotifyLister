@@ -30,7 +30,9 @@ export async function collectSpotifyPages<T>(
 
     const page = await fetchPage(pageUrl);
     items.push(...page.items);
-    const spotifyNextUrl = page.next ? new URL(page.next, pageUrl).toString() : null;
+    const spotifyNextUrl = page.next
+      ? new URL(page.next, pageUrl).toString()
+      : null;
     nextUrl = getNextUrl
       ? getNextUrl(page, pageUrl, spotifyNextUrl)
       : spotifyNextUrl;

@@ -31,7 +31,9 @@ function cacheKey(userKey: string, period: Period): string {
 function openDatabase(): Promise<IDBDatabase> {
   if (databasePromise) return databasePromise;
   if (typeof indexedDB === "undefined") {
-    return Promise.reject(new Error("IndexedDB is unavailable; listening data cannot be cached."));
+    return Promise.reject(
+      new Error("IndexedDB is unavailable; listening data cannot be cached."),
+    );
   }
 
   databasePromise = new Promise((resolve, reject) => {
@@ -50,7 +52,11 @@ function openDatabase(): Promise<IDBDatabase> {
     };
     request.onerror = () => {
       databasePromise = null;
-      reject(new Error("Could not open the listening data cache.", { cause: request.error }));
+      reject(
+        new Error("Could not open the listening data cache.", {
+          cause: request.error,
+        }),
+      );
     };
   });
   return databasePromise;
@@ -68,9 +74,17 @@ const indexedDbStore: ListeningCacheStore = {
       };
       transaction.oncomplete = () => resolve(value);
       transaction.onerror = () =>
-        reject(new Error("Could not read the listening data cache.", { cause: transaction.error }));
+        reject(
+          new Error("Could not read the listening data cache.", {
+            cause: transaction.error,
+          }),
+        );
       transaction.onabort = () =>
-        reject(new Error("Could not read the listening data cache.", { cause: transaction.error }));
+        reject(
+          new Error("Could not read the listening data cache.", {
+            cause: transaction.error,
+          }),
+        );
     });
   },
   async set(key, value) {
@@ -80,9 +94,17 @@ const indexedDbStore: ListeningCacheStore = {
       transaction.objectStore(STORE_NAME).put(value, key);
       transaction.oncomplete = () => resolve();
       transaction.onerror = () =>
-        reject(new Error("Could not save listening data to the cache.", { cause: transaction.error }));
+        reject(
+          new Error("Could not save listening data to the cache.", {
+            cause: transaction.error,
+          }),
+        );
       transaction.onabort = () =>
-        reject(new Error("Could not save listening data to the cache.", { cause: transaction.error }));
+        reject(
+          new Error("Could not save listening data to the cache.", {
+            cause: transaction.error,
+          }),
+        );
     });
   },
   async deleteMany(keys) {
@@ -93,9 +115,17 @@ const indexedDbStore: ListeningCacheStore = {
       keys.forEach((key) => store.delete(key));
       transaction.oncomplete = () => resolve();
       transaction.onerror = () =>
-        reject(new Error("Could not clear the listening data cache.", { cause: transaction.error }));
+        reject(
+          new Error("Could not clear the listening data cache.", {
+            cause: transaction.error,
+          }),
+        );
       transaction.onabort = () =>
-        reject(new Error("Could not clear the listening data cache.", { cause: transaction.error }));
+        reject(
+          new Error("Could not clear the listening data cache.", {
+            cause: transaction.error,
+          }),
+        );
     });
   },
 };
@@ -119,7 +149,10 @@ function isAlbum(value: unknown): boolean {
     album.artists.every(isArtist) &&
     Array.isArray(album.images) &&
     album.images.every(
-      (image) => Boolean(image) && typeof image === "object" && typeof image.url === "string",
+      (image) =>
+        Boolean(image) &&
+        typeof image === "object" &&
+        typeof image.url === "string",
     )
   );
 }
@@ -169,14 +202,18 @@ export async function readListeningCache(
 
   if (!value || typeof value !== "object") {
     await store.deleteMany([key]);
-    throw new Error("The saved listening cache is invalid. Refresh to reload your listening data.");
+    throw new Error(
+      "The saved listening cache is invalid. Refresh to reload your listening data.",
+    );
   }
 
   const cache = value as Partial<CachedListeningData>;
   const savedAt = cache.savedAt;
   if (typeof savedAt !== "number" || !isRawListeningData(value)) {
     await store.deleteMany([key]);
-    throw new Error("The saved listening cache is invalid. Refresh to reload your listening data.");
+    throw new Error(
+      "The saved listening cache is invalid. Refresh to reload your listening data.",
+    );
   }
 
   if (now - savedAt >= CACHE_LIFETIME_MS || savedAt > now) {
@@ -201,5 +238,8 @@ export async function clearListeningCache(
   userKey: string,
   store: ListeningCacheStore = indexedDbStore,
 ): Promise<void> {
-  await store.deleteMany([cacheKey(userKey, "month"), cacheKey(userKey, "week")]);
+  await store.deleteMany([
+    cacheKey(userKey, "month"),
+    cacheKey(userKey, "week"),
+  ]);
 }

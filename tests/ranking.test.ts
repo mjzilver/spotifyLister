@@ -89,7 +89,9 @@ describe("rankAlbumsFromTopTracks", () => {
         Array.from({ length: 11 }, (_, index) => track(`album-${index + 1}`)),
       );
 
-      expect(getVisibleAlbums(albums, ["album-3"], 3).map(({ id }) => id)).toEqual([
+      expect(
+        getVisibleAlbums(albums, ["album-3"], 3).map(({ id }) => id),
+      ).toEqual([
         "album-1",
         "album-2",
         "album-4",
@@ -113,7 +115,10 @@ describe("rankAlbumsFromTopTracks", () => {
   });
 
   it("keeps the original top-track order to break ties", () => {
-    const result = rankAlbumsFromTopTracks([track("album-a"), track("album-b")]);
+    const result = rankAlbumsFromTopTracks([
+      track("album-a"),
+      track("album-b"),
+    ]);
 
     expect(result.map(({ id }) => id)).toEqual(["album-a", "album-b"]);
   });

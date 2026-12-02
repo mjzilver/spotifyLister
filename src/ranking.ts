@@ -1,7 +1,15 @@
-import type { AlbumRanking, PlayedTrack, SpotifyAlbum, SpotifyTrack } from "./types";
+import type {
+  AlbumRanking,
+  PlayedTrack,
+  SpotifyAlbum,
+  SpotifyTrack,
+} from "./types";
 
 export function albumKey(album: SpotifyAlbum): string {
-  return album.id || `${album.name}-${album.artists.map((artist) => artist.name).join(",")}`;
+  return (
+    album.id ||
+    `${album.name}-${album.artists.map((artist) => artist.name).join(",")}`
+  );
 }
 
 function rankAlbums(tracks: { album: SpotifyAlbum }[]): AlbumRanking[] {
@@ -26,10 +34,15 @@ function rankAlbums(tracks: { album: SpotifyAlbum }[]): AlbumRanking[] {
       count,
       tieBreaker: firstRank,
     }))
-    .sort((left, right) => right.count - left.count || left.tieBreaker - right.tieBreaker);
+    .sort(
+      (left, right) =>
+        right.count - left.count || left.tieBreaker - right.tieBreaker,
+    );
 }
 
-export function rankAlbumsFromTopTracks(tracks: { album: SpotifyAlbum }[]): AlbumRanking[] {
+export function rankAlbumsFromTopTracks(
+  tracks: { album: SpotifyAlbum }[],
+): AlbumRanking[] {
   return rankAlbums(tracks);
 }
 
@@ -68,7 +81,8 @@ export function rankTracksByPlays(
 
   return [...grouped.values()].sort(
     (left, right) =>
-      (right.count ?? -1) - (left.count ?? -1) || left.tieBreaker - right.tieBreaker,
+      (right.count ?? -1) - (left.count ?? -1) ||
+      left.tieBreaker - right.tieBreaker,
   );
 }
 
@@ -78,5 +92,7 @@ export function getVisibleAlbums(
   columns: 3 | 5,
 ): AlbumRanking[] {
   const removed = new Set(removedIds);
-  return albums.filter((album) => !removed.has(album.id)).slice(0, columns * columns);
+  return albums
+    .filter((album) => !removed.has(album.id))
+    .slice(0, columns * columns);
 }
