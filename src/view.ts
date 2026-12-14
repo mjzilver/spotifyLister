@@ -36,7 +36,7 @@ function renderCover(album: AlbumRanking, rank: number): string {
     ? `<img src="${escapeHtml(album.imageUrl)}" alt="${escapeHtml(album.name)} album cover" loading="lazy" decoding="async">`
     : `<div class="cover-placeholder" aria-hidden="true">${escapeHtml(album.name.slice(0, 2).toUpperCase())}</div>`;
 
-  return `<div class="cover" aria-label="Rank ${rank}: ${escapeHtml(album.name)}">
+  return `<div class="cover" draggable="true" data-album-id="${escapeHtml(album.id)}" aria-label="Rank ${rank}: ${escapeHtml(album.name)}" title="Drag to rearrange">
     ${image}
     <span class="cover-rank">${String(rank).padStart(2, "0")}</span>
     <button class="cover-remove" data-action="remove-album" data-album-id="${escapeHtml(album.id)}" aria-label="Remove ${escapeHtml(album.name)} from chart" title="Remove from chart">×</button>

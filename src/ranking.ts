@@ -96,3 +96,24 @@ export function getVisibleAlbums(
     .filter((album) => !removed.has(album.id))
     .slice(0, columns * columns);
 }
+
+export function swapAlbums(
+  albums: AlbumRanking[],
+  firstId: string,
+  secondId: string,
+): AlbumRanking[] {
+  const firstIndex = albums.findIndex((album) => album.id === firstId);
+  const secondIndex = albums.findIndex((album) => album.id === secondId);
+  if (firstIndex < 0 || secondIndex < 0 || firstIndex === secondIndex) {
+    return albums;
+  }
+
+  const reordered = [...albums];
+  const firstAlbum = reordered[firstIndex];
+  const secondAlbum = reordered[secondIndex];
+  if (!firstAlbum || !secondAlbum) return albums;
+
+  reordered[firstIndex] = secondAlbum;
+  reordered[secondIndex] = firstAlbum;
+  return reordered;
+}

@@ -1,0 +1,14 @@
+{
+  "chat.tools.terminal.autoApprove": {
+    "npm run setup": true,
+    "npm run dev": true,
+    "npm run host": true,
+    "npm run build": true,
+    "npm run preview": true,
+    "npm run preview-host": true,
+    "npm run test": true,
+    "npm run format": true,
+    "npm run format:check": true,
+    "npm run check": true
+  }
+}

@@ -4,6 +4,7 @@ import {
   rankAlbumsByPlays,
   rankAlbumsFromTopTracks,
   rankTracksByPlays,
+  swapAlbums,
 } from "../src/ranking";
 import type { SpotifyTrack } from "../src/types";
 
@@ -111,6 +112,27 @@ describe("rankAlbumsFromTopTracks", () => {
 
       expect(getVisibleAlbums(albums, ["album-2"], 5)).toHaveLength(25);
       expect(getVisibleAlbums(albums, ["album-2"], 5)[24]?.id).toBe("album-26");
+    });
+  });
+
+  describe("swapAlbums", () => {
+    it("swaps the positions of two albums without changing the others", () => {
+      const albums = rankAlbumsFromTopTracks(
+        ["album-a", "album-b", "album-c"].map((id) => track(id)),
+      );
+
+      expect(
+        swapAlbums(albums, "album-a", "album-c").map(({ id }) => id),
+      ).toEqual(["album-c", "album-b", "album-a"]);
+    });
+
+    it("leaves the album order unchanged when either album is missing", () => {
+      const albums = rankAlbumsFromTopTracks([
+        track("album-a"),
+        track("album-b"),
+      ]);
+
+      expect(swapAlbums(albums, "album-a", "missing")).toBe(albums);
     });
   });
 

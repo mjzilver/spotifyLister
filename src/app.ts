@@ -2,6 +2,7 @@ import {
   rankAlbumsByPlays,
   rankAlbumsFromTopTracks,
   rankTracksByPlays,
+  swapAlbums,
 } from "./ranking";
 import {
   clearListeningCache,
@@ -21,6 +22,7 @@ import {
 import { renderApp, type ViewState } from "./view";
 import type { AlbumRanking, PlayedTrack } from "./types";
 
+const ALBUM_DRAG_TYPE = "application/x-spotify-topify-album";
 const clientId = SPOTIFY_CLIENT_ID.trim();
 const redirectUri = new URL(
   import.meta.env.BASE_URL,
@@ -203,6 +205,67 @@ function handleClick(event: MouseEvent): void {
   }
 }
 
+function getAlbumCover(target: EventTarget | null): HTMLElement | null {
+  return target instanceof Element
+    ? target.closest<HTMLElement>(".cover")
+    : null;
+}
+
+function handleDragStart(event: DragEvent): void {
+  const cover = getAlbumCover(event.target);
+  if (
+    !cover ||
+    (event.target instanceof Element && event.target.closest("button"))
+  ) {
+    event.preventDefault();
+    return;
+  }
+
+  const albumId = cover.dataset.albumId;
+  if (!albumId || !event.dataTransfer) {
+    event.preventDefault();
+    return;
+  }
+
+  event.dataTransfer.effectAllowed = "move";
+  event.dataTransfer.setData(ALBUM_DRAG_TYPE, albumId);
+  cover.classList.add("is-dragging");
+}
+
+function handleDragOver(event: DragEvent): void {
+  const cover = getAlbumCover(event.target);
+  if (!cover || !event.dataTransfer?.types.includes(ALBUM_DRAG_TYPE)) return;
+
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "move";
+  document.querySelector(".cover.drop-target")?.classList.remove("drop-target");
+  cover.classList.add("drop-target");
+}
+
+function handleDrop(event: DragEvent): void {
+  const cover = getAlbumCover(event.target);
+  const draggedAlbumId = event.dataTransfer?.getData(ALBUM_DRAG_TYPE);
+  const targetAlbumId = cover?.dataset.albumId;
+  const albums = state.rankings[state.period];
+
+  if (!cover || !draggedAlbumId || !targetAlbumId || !albums) return;
+
+  event.preventDefault();
+  if (draggedAlbumId === targetAlbumId) return;
+  state.rankings[state.period] = swapAlbums(
+    albums,
+    draggedAlbumId,
+    targetAlbumId,
+  );
+  render();
+}
+
+function handleDragEnd(): void {
+  document
+    .querySelectorAll(".cover.is-dragging, .cover.drop-target")
+    .forEach((cover) => cover.classList.remove("is-dragging", "drop-target"));
+}
+
 async function handleCallback(): Promise<void> {
   const params = new URLSearchParams(window.location.search);
   if (!params.has("code") && !params.has("error")) return;
@@ -231,5 +294,9 @@ export function startApp(): void {
   const appElement = document.querySelector<HTMLDivElement>("#app");
   if (!appElement) throw new Error("The app container could not be found.");
   appElement.addEventListener("click", handleClick);
+  appElement.addEventListener("dragstart", handleDragStart);
+  appElement.addEventListener("dragover", handleDragOver);
+  appElement.addEventListener("drop", handleDrop);
+  appElement.addEventListener("dragend", handleDragEnd);
   void initialize();
 }

@@ -356,6 +356,17 @@ button:disabled {
   aspect-ratio: 1;
   overflow: hidden;
   background: #252525;
+  cursor: grab;
+}
+
+.cover.is-dragging {
+  opacity: 0.45;
+  cursor: grabbing;
+}
+
+.cover.drop-target {
+  outline: 2px solid var(--red);
+  outline-offset: -2px;
 }
 
 .cover img,
